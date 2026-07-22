@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: (\.enc\.(json|yaml|yml|env)|\.env)$
+    encrypted_regex: "^(MYSQL_ROOT_PASSWORD|MYSQL_USER|MYSQL_PASSWORD|ADMIN_TOKEN)$"
+    age: age1xasrwdqdv0mcgselzldcr7n2e88kt5djyfe0gmae76acgaq2v95scdk6k7

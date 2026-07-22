@@ -1,0 +1,48 @@
+---
+
+networks:
+  traefik_traefik-network:
+    external: true 
+
+services:
+  vaultwarden-db:
+    image: ${VW_DB_IMAGE}
+    container_name: ${VW_DB_NAME}
+    env_file:
+      - .env
+    volumes:
+      - ./db-data:/var/lib/mysql
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD || exit 1"]
+      start_period: 40s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "127.0.0.1:3306:3306"
+    networks:
+      - traefik_traefik-network
+    restart: unless-stopped
+
+  vaultwarden:
+    image: ${VW_IMAGE}
+    container_name: ${VW_NAME}
+    env_file:
+      - .env
+    depends_on:
+      vaultwarden-db:
+        condition: service_healthy
+    volumes:
+      - ./data:/data
+    environment:
+      DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@vaultwarden-db:3306/${MYSQL_DATABASE}"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vw.rule=Host(`${DOMAIN_TRAEFIK}`)"
+      - "traefik.http.routers.vw.entrypoints=websecure"
+      - "traefik.http.routers.vw.tls=true"
+      - "traefik.http.services.vw.loadbalancer.server.port=80"
+    networks:
+      - traefik_traefik-network
+
